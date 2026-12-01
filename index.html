@@ -697,6 +697,10 @@
                 <button onclick="exportResultsToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center justify-center gap-2 transition">
                   <i data-lucide="download" class="w-4 h-4"></i> Ekspor Excel (.xls)
                 </button>
+                <button onclick="openRestoreResultsModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold px-4 py-2.5 rounded-xl shadow flex items-center justify-center gap-2 transition">
+                  <i data-lucide="history" class="w-4 h-4"></i> Pemulihan Hasil
+                  <span id="deleted-results-badge" class="bg-slate-900 text-amber-300 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+                </button>
                 <button onclick="confirmBulkResetResults()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center justify-center gap-2 transition">
                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Hasil Simulasi
                 </button>
@@ -842,7 +846,7 @@
     <footer class="bg-brand-navy text-slate-400 text-xs py-4 mt-auto border-t border-slate-800">
       <div class="max-w-7xl mx-auto px-4 text-center space-y-1">
         <p class="font-semibold text-slate-300">Asesmen Sumatif Akhir Semester &copy; 2026 SDN 011 Sangatta Selatan</p>
-        <p class="text-[10px] text-slate-500">Sistem CBT Terpadu v3.6 (Auto-Save Aman, Pintasan Keyboard &amp; Analisis Butir Aktif)</p>
+        <p class="text-[10px] text-slate-500">Sistem CBT Terpadu v3.7 (Auto-Save Aman, Pintasan Keyboard, Pemulihan Nilai &amp; Analisis Butir Aktif)</p>
       </div>
     </footer>
   </div>
@@ -1035,6 +1039,61 @@
       <div class="p-4 bg-slate-100 border-t border-slate-200 flex justify-end gap-2 shrink-0">
         <button type="button" onclick="closeEditQuestionsModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl">Batal</button>
         <button type="button" onclick="saveEditedQuestions()" id="btn-save-edited-questions" class="bg-brand-navy hover:bg-slate-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow">Simpan Perubahan Soal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PEMULIHAN HASIL UJIAN DIRESET (BY NAME) ==================== -->
+  <div id="restore-results-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden relative">
+      <div class="p-4 sm:p-5 bg-brand-navy text-white flex items-center justify-between border-b border-slate-700 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
+            <i data-lucide="history" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">Pemulihan Hasil Ujian Direset (Cari by Name)</h3>
+            <p class="text-[11px] text-amber-400">Munculkan kembali nilai siswa yang sebelumnya pernah direset ke tabel Rekap Nilai & Analisis Butir.</p>
+          </div>
+        </div>
+        <button onclick="closeRestoreResultsModal()" class="text-slate-400 hover:text-white bg-slate-800 p-2 rounded-xl transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
+        <div class="sm:col-span-2">
+          <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Cari Nama Siswa atau Mata Pelajaran</label>
+          <input type="text" id="restore-search-name" oninput="renderRestoreResultsTable()" placeholder="Ketik nama siswa untuk memunculkan hasil yang direset..." class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-medium focus:ring-2 focus:ring-brand-gold">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Filter Kelas</label>
+          <select id="restore-filter-class" onchange="renderRestoreResultsTable()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-semibold">
+          </select>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-auto custom-scrollbar flex-grow">
+        <table class="w-full text-left text-xs text-slate-700 min-w-[650px]">
+          <thead class="bg-slate-100 text-slate-900 uppercase font-bold text-[10px] tracking-wider sticky top-0">
+            <tr>
+              <th class="py-2.5 px-3">No</th>
+              <th class="py-2.5 px-3">Nama Siswa</th>
+              <th class="py-2.5 px-3">Kelas</th>
+              <th class="py-2.5 px-3">Mata Pelajaran</th>
+              <th class="py-2.5 px-3">Skor Lama</th>
+              <th class="py-2.5 px-3">Waktu Direset</th>
+              <th class="py-2.5 px-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="restore-results-tbody" class="divide-y divide-slate-100">
+          </tbody>
+        </table>
+      </div>
+
+      <div class="p-3.5 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-xs shrink-0">
+        <span id="restore-total-info" class="text-slate-600 font-semibold">0 data arsip ditemukan</span>
+        <button onclick="closeRestoreResultsModal()" class="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">Tutup</button>
       </div>
     </div>
   </div>
@@ -1975,7 +2034,8 @@
         totalQuestions: exam.questions.length,
         tabViolations: violations,
         studentAnswers: answers,
-        completedAt: new Date().toLocaleString('id-ID')
+        completedAt: new Date().toLocaleString('id-ID'),
+        isDeleted: false
       };
 
       try {
@@ -2225,17 +2285,11 @@
       clone.querySelectorAll('img').forEach(img => img.remove());
       clone.querySelectorAll('sup').forEach(s => { s.textContent = `^${s.textContent}`; });
       clone.querySelectorAll('sub').forEach(s => { s.textContent = `_${s.textContent}`; });
-      // Pertahankan pemisah baris jika ada <br> di dalam satu paragraf Word (Shift+Enter)
       clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
       return clone.textContent.replace(/\u00A0/g, ' ').replace(/[ \t]+/g, ' ').trim();
     }
 
     function splitInlineOptionsIfAny(text) {
-      // Mendukung pemisahan opsi meskipun:
-      // 1. Terpisah spasi/tab (A. ... B. ... C. ... D. ...)
-      // 2. Menempel tanpa spasi setelah akhir kata/tanda baca (...berhijrahb. datangnya... / ...Makkahc. ...)
-      // 3. Menggunakan kurung atau titik (a. / a) / (a) / A.)
-      // 4. Menggunakan huruf Arab (أ. / ب. / ج. / د.)
       const inlineRegex = /(?:^|[\s\.\?\!\)\]\}\"\'\u0600-\u06FF])([A-Da-dأابجد])[\.\)]\s+/g;
       const matches = [];
       let m;
@@ -2306,7 +2360,6 @@
           if (item.img && !qObj.image) qObj.image = item.img;
         });
       }
-      // Pastikan seluruh opsi A-D terisi minimal string kosong/strip yang valid
       ['A', 'B', 'C', 'D'].forEach(k => {
         if (!qObj.options[k] && !(qObj.optionImages && qObj.optionImages[k])) {
           qObj.options[k] = '-';
@@ -2330,14 +2383,11 @@
             const firstRowCells = rows[0] ? Array.from(rows[0].querySelectorAll('td, th')) : [];
             const firstCellText = firstRowCells[0] ? extractFormattedHtmlText(firstRowCells[0]) : '';
             
-            // Cek apakah tabel merupakan layout soal (kolom 1 berisi nomor 1. atau A.)
             const isLayoutTable = firstRowCells.length >= 2 && /^(\d+[\.\)]?|[A-Da-d][\.\)]?)$/.test(firstCellText);
-            // Cek apakah tabel merupakan grid opsi 2x2 (misal: kolom 1 = A. ..., kolom 2 = C. ...)
             const isOptionGridTable = rows.some(tr => {
               const cells = Array.from(tr.querySelectorAll('td, th'));
               return cells.length >= 2 && cells.every(c => /^[\(\[]?[A-Da-dأابجد][\.\)\]]/.test(extractFormattedHtmlText(c)));
             });
-            // Cek apakah tabel merupakan tabel kunci jawaban di akhir dokumen
             const isKeyTable = rows.length >= 2 && rows.every(tr => {
               const cells = Array.from(tr.querySelectorAll('td, th')).map(c => extractFormattedHtmlText(c));
               return cells.some(c => /^\d{1,3}[\.\)]?$/.test(c)) && cells.some(c => /^[A-Da-d]$/.test(c));
@@ -2389,7 +2439,6 @@
               if (li.tagName === 'LI') {
                 const rawText = extractFormattedHtmlText(li);
                 const imgs = Array.from(li.querySelectorAll('img')).map(i => i.src);
-                // Pecah jika di dalam satu <li> terdapat Shift+Enter (baris baru)
                 const subLines = rawText.split('\n').map(s => s.trim()).filter(Boolean);
                 if (subLines.length > 1) {
                   subLines.forEach((sl, idx) => blocks.push({ text: sl, imgs: idx === 0 ? imgs : [], isListItem: true }));
@@ -2401,7 +2450,6 @@
           } else if (tag === 'P' || /^H[1-6]$/.test(tag)) {
             const rawText = extractFormattedHtmlText(el);
             const imgs = Array.from(el.querySelectorAll('img')).map(i => i.src);
-            // Pecah paragraf yang memakai Soft Return (Shift+Enter) menjadi baris-baris logis
             const subLines = rawText.split('\n').map(s => s.trim()).filter(Boolean);
             if (subLines.length > 1) {
               subLines.forEach((sl, idx) => blocks.push({ text: sl, imgs: idx === 0 ? imgs : [], isListItem: false }));
@@ -2438,10 +2486,8 @@
         let line = normalizeDigits(block.text || '').trim();
         const imgs = block.imgs || [];
 
-        // Tangkap wacana/bacaan pengantar sebelum nomor soal jika diawali kata kunci bacaan
         if (!currentQ && line && !/^(?:soal\s*)?(\d+)[\.\)\:\-]/i.test(line)) {
           if (/^(?:bacalah|perhatikan\s+teks|wacana|cerita|teks\s+berikut)/i.test(line) || pendingStimulusText.length > 0) {
-            // Jangan tangkap header dokumen seperti "SOAL PENDIDIKAN AGAMA..." atau "Bab 1"
             if (!/^(?:bab\s+\d+|pilihlah\s+jawaban|nama\s*:|kelas\s*:|hari\/tanggal)/i.test(line)) {
               pendingStimulusText.push(line);
             }
@@ -2565,7 +2611,6 @@
         parsedDocxQuestions.push(currentQ);
       }
 
-      // Tangkap kunci jawaban apabila ditulis terpisah di akhir dokumen (misal: "1. B  2. C" atau tabel kunci)
       const trailingKeyMap = {};
       blocks.forEach(block => {
         const txt = normalizeDigits(block.text || '').trim();
@@ -2784,11 +2829,19 @@
       modal.classList.remove('flex');
     };
 
+    function getActiveResults() {
+      return (window.SAS_APP.data.results || []).filter(r => r.isDeleted !== true);
+    }
+
+    function getDeletedResults() {
+      return (window.SAS_APP.data.results || []).filter(r => r.isDeleted === true);
+    }
+
     window.renderDashboard = function() {
       const user = window.SAS_APP.currentUser;
       let exams = window.SAS_APP.data.exams;
       let students = window.SAS_APP.data.students;
-      let results = window.SAS_APP.data.results;
+      let results = getActiveResults();
 
       if (user && user.role === 'guru' && user.class) {
         exams = exams.filter(e => e.targetClass === user.class);
@@ -3054,7 +3107,7 @@
       const clsFilter = document.getElementById('rekap-filter-class').value;
       const subFilter = document.getElementById('rekap-filter-subject').value;
 
-      let results = window.SAS_APP.data.results;
+      let results = getActiveResults();
 
       if (user && user.role === 'guru' && user.class) {
         results = results.filter(r => r.studentClass === user.class);
@@ -3064,6 +3117,17 @@
 
       if (subFilter !== 'all') results = results.filter(r => r.subject === subFilter);
       return results;
+    }
+
+    function updateDeletedResultsBadge() {
+      const badge = document.getElementById('deleted-results-badge');
+      if (!badge) return;
+      const user = window.SAS_APP.currentUser;
+      let deletedList = getDeletedResults();
+      if (user && user.role === 'guru' && user.class) {
+        deletedList = deletedList.filter(r => r.studentClass === user.class);
+      }
+      badge.innerText = deletedList.length;
     }
 
     function renderStudentCompletionMonitor() {
@@ -3083,7 +3147,7 @@
       }
 
       const roster = window.SAS_APP.data.students.filter(s => s.class === clsFilter);
-      const completedResults = window.SAS_APP.data.results.filter(
+      const completedResults = getActiveResults().filter(
         r => r.studentClass === clsFilter && normalizeIdentityStr(r.subject) === normalizeIdentityStr(subFilter)
       );
 
@@ -3116,6 +3180,7 @@
     }
 
     window.renderRekapTable = function() {
+      updateDeletedResultsBadge();
       renderStudentCompletionMonitor();
       const results = getFilteredRekapResults();
 
@@ -3133,7 +3198,7 @@
             <td class="py-3 px-4"><span class="bg-amber-100 text-amber-900 font-extrabold px-2.5 py-1 rounded-lg">${r.score}</span></td>
             <td class="py-3 px-4 text-slate-500">${r.completedAt}</td>
             <td class="py-3 px-4 text-right">
-              <button onclick="openConfirmModal('Reset Nilai Siswa?', 'Nilai ujian ${r.subject} milik ${r.studentName.replace(/'/g, "\\'")} akan dihapus sehingga siswa dapat mengulang ujian/simulasi.', () => handleDeleteSingleResult('${r.id}'))" class="text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold px-2.5 py-1 rounded-lg text-[11px] transition">
+              <button onclick="openConfirmModal('Reset Nilai Siswa?', 'Nilai ujian ${r.subject} milik ${r.studentName.replace(/'/g, "\\'")} akan dipindahkan ke arsip pemulihan sehingga siswa dapat mengulang ujian/simulasi.', () => handleDeleteSingleResult('${r.id}'))" class="text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold px-2.5 py-1 rounded-lg text-[11px] transition">
                 Reset
               </button>
             </td>
@@ -3146,7 +3211,7 @@
       try {
         await window.DB_SERVICE.deleteResult(resultId);
         renderRekapTable();
-        showNotify('Nilai Direset', 'Data hasil ujian siswa berhasil dihapus. Siswa kini dapat mengerjakan ulang.');
+        showNotify('Nilai Direset', 'Data hasil ujian dipindahkan ke menu Pemulihan Hasil. Siswa kini dapat mengerjakan ulang.');
       } catch (err) {
         showNotify('Gagal Mereset Nilai', err.message, true);
       }
@@ -3169,13 +3234,13 @@
 
       openConfirmModal(
         'Reset Semua Hasil Simulasi Terfilter?',
-        `Sebanyak ${results.length} data hasil ujian (${labelKelas} — ${labelMapel}) akan dihapus permanen dari database.\n\nSiswa yang datanya dihapus dapat mengerjakan ulang ujian dari awal.`,
+        `Sebanyak ${results.length} data hasil ujian (${labelKelas} — ${labelMapel}) akan direset dan dipindahkan ke arsip pemulihan.\n\nSiswa dapat mengerjakan ulang ujian dari awal, dan nilai lama tetap bisa dipulihkan lewat menu Pemulihan Hasil.`,
         async () => {
           try {
             const ids = results.map(r => r.id);
             await window.DB_SERVICE.deleteMultipleResults(ids);
             renderRekapTable();
-            showNotify('Hasil Simulasi Direset', `Sebanyak ${ids.length} data hasil ujian berhasil dibersihkan.`);
+            showNotify('Hasil Simulasi Direset', `Sebanyak ${ids.length} data hasil ujian berhasil dipindahkan ke arsip pemulihan.`);
           } catch (err) {
             showNotify('Gagal Mereset Hasil', err.message, true);
           }
@@ -3183,12 +3248,141 @@
       );
     };
 
+    // ==================== PEMULIHAN HASIL UJIAN DIRESET (BY NAME) ====================
+    window.openRestoreResultsModal = async function() {
+      const modal = document.getElementById('restore-results-modal');
+      const clsSelect = document.getElementById('restore-filter-class');
+      const user = window.SAS_APP.currentUser;
+      const classes = window.SAS_APP.classes;
+
+      if (user && user.role === 'guru' && user.class) {
+        clsSelect.innerHTML = `<option value="${user.class}">Kelas ${user.class}</option>`;
+        clsSelect.value = user.class;
+        clsSelect.disabled = true;
+      } else {
+        clsSelect.disabled = false;
+        clsSelect.innerHTML = '<option value="all">Semua Kelas</option>' +
+          classes.map(c => `<option value="${c}">Kelas ${c}</option>`).join('');
+      }
+
+      document.getElementById('restore-search-name').value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      window.safeCreateIcons();
+
+      if (!window.SAS_APP.IS_PREVIEW && typeof window.syncStaffData === 'function') {
+        await window.syncStaffData();
+      }
+      renderRestoreResultsTable();
+    };
+
+    window.closeRestoreResultsModal = function() {
+      const modal = document.getElementById('restore-results-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.renderRestoreResultsTable = function() {
+      const user = window.SAS_APP.currentUser;
+      const searchKw = normalizeIdentityStr(document.getElementById('restore-search-name')?.value || '');
+      const clsFilter = document.getElementById('restore-filter-class')?.value || 'all';
+
+      let list = getDeletedResults();
+
+      if (user && user.role === 'guru' && user.class) {
+        list = list.filter(r => r.studentClass === user.class);
+      } else if (clsFilter !== 'all') {
+        list = list.filter(r => r.studentClass === clsFilter);
+      }
+
+      if (searchKw) {
+        list = list.filter(r =>
+          normalizeIdentityStr(r.studentName).includes(searchKw) ||
+          normalizeIdentityStr(r.subject).includes(searchKw)
+        );
+      }
+
+      document.getElementById('restore-total-info').innerText = `${list.length} data arsip ditemukan`;
+      const tbody = document.getElementById('restore-results-tbody');
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">Tidak ada data hasil ujian yang direset pada filter pencarian ini.</td></tr>`;
+        return;
+      }
+
+      const isAdmin = user && user.role === 'admin';
+      tbody.innerHTML = list.map((r, idx) => {
+        const safeName = (r.studentName || '').replace(/'/g, "\\'");
+        const permanentBtn = isAdmin
+          ? `<button onclick="openConfirmModal('Hapus Permanen?', 'Data arsip nilai ${r.subject} milik ${safeName} akan dihapus permanen dan tidak bisa dipulihkan lagi.', () => handlePermanentDeleteResult('${r.id}'))" class="text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold px-2.5 py-1 rounded-lg text-[11px] transition">Hapus Permanen</button>`
+          : '';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-bold text-slate-500">${idx + 1}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${r.studentName}</td>
+            <td class="py-2.5 px-3">Kelas ${r.studentClass}</td>
+            <td class="py-2.5 px-3">${r.subject}</td>
+            <td class="py-2.5 px-3"><span class="bg-amber-100 text-amber-900 font-extrabold px-2 py-0.5 rounded">${r.score}</span> <span class="text-[10px] text-slate-500">(${r.correctCount}/${r.totalQuestions})</span></td>
+            <td class="py-2.5 px-3 text-[11px] text-slate-500">${r.deletedAt || r.completedAt || '-'}</td>
+            <td class="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
+              <button onclick="confirmRestoreSingleResult('${r.id}')" class="text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 font-extrabold px-2.5 py-1 rounded-lg text-[11px] transition">
+                Pulihkan
+              </button>
+              ${permanentBtn}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.confirmRestoreSingleResult = function(resultId) {
+      const target = (window.SAS_APP.data.results || []).find(r => r.id === resultId);
+      if (!target) return;
+
+      const hasActiveDuplicate = getActiveResults().some(r =>
+        r.id !== target.id &&
+        r.examId === target.examId &&
+        r.studentId === target.studentId
+      );
+
+      const extraWarn = hasActiveDuplicate
+        ? '\n\nCatatan: Siswa ini sudah memiliki nilai baru setelah ujian ulang. Memulihkan data ini akan menggantikan nilai baru tersebut di tabel rekap.'
+        : '';
+
+      openConfirmModal(
+        'Pulihkan Nilai Siswa?',
+        `Nilai ${target.subject} milik ${target.studentName} (Skor: ${target.score}) akan dikembalikan ke tabel Rekap Nilai & Analisis Butir.${extraWarn}`,
+        async () => {
+          try {
+            await window.DB_SERVICE.restoreResult(resultId);
+            renderRestoreResultsTable();
+            renderRekapTable();
+            showNotify('Nilai Dipulihkan', `Nilai ujian ${target.subject} milik ${target.studentName} berhasil dimunculkan kembali.`);
+          } catch (err) {
+            showNotify('Gagal Memulihkan Nilai', err.message, true);
+          }
+        }
+      );
+    };
+
+    window.handlePermanentDeleteResult = async function(resultId) {
+      try {
+        await window.DB_SERVICE.permanentDeleteResult(resultId);
+        renderRestoreResultsTable();
+        updateDeletedResultsBadge();
+        showNotify('Dihapus Permanen', 'Arsip hasil ujian telah dihapus permanen dari database.');
+      } catch (err) {
+        showNotify('Gagal Menghapus Permanen', err.message, true);
+      }
+    };
+
     window.exportResultsToExcel = function() {
       const user = window.SAS_APP.currentUser;
       const clsFilter = document.getElementById('rekap-filter-class').value;
       const subFilter = document.getElementById('rekap-filter-subject').value;
 
-      let results = window.SAS_APP.data.results;
+      let results = getActiveResults();
 
       if (user && user.role === 'guru' && user.class) {
         results = results.filter(r => r.studentClass === user.class);
@@ -3337,7 +3531,7 @@
     };
 
     function findMatchingResultsForExam(exam) {
-      const allResults = window.SAS_APP.data.results || [];
+      const allResults = getActiveResults();
       const exactMatches = allResults.filter(r => r.examId === exam.id);
       if (exactMatches.length > 0) return exactMatches;
 
@@ -4096,8 +4290,6 @@
       try {
         await ensureAuthenticatedSession();
 
-        // Jika pengguna adalah siswa (belum login staf), tunda pemuatan berat seluruh soal/roster
-        // Data akan dimuat secara hemat kuota per kelas saat siswa memilih kelasnya
         if (!window.SAS_APP.currentUser) {
           const selectedClass = document.getElementById('student-select-class')?.value;
           if (selectedClass) {
@@ -4110,7 +4302,6 @@
           return;
         }
 
-        // Jika staf (Guru / Admin) sudah login, muat data sesuai hak akses kelasnya
         const isTeacherOnly = window.SAS_APP.currentUser.role === 'guru' && window.SAS_APP.currentUser.class;
         if (isTeacherOnly) {
           const cls = window.SAS_APP.currentUser.class;
@@ -4191,10 +4382,13 @@
           }
           refreshCurrentActiveView();
 
-          // Jika modal analisis butir sedang terbuka, perbarui matriksnya secara live
           const analysisModal = document.getElementById('analysis-modal');
           if (analysisModal && !analysisModal.classList.contains('hidden') && typeof window.renderAnalysisMatrix === 'function') {
             window.renderAnalysisMatrix();
+          }
+          const restoreModal = document.getElementById('restore-results-modal');
+          if (restoreModal && !restoreModal.classList.contains('hidden') && typeof window.renderRestoreResultsTable === 'function') {
+            window.renderRestoreResultsTable();
           }
         }, (err) => {
           console.warn('Listener real-time results berhenti:', err);
@@ -4309,8 +4503,21 @@
       async submitExamResult(resultPayload) {
         await ensureAuthenticatedSession();
         const uniqueResId = `${resultPayload.examId}_${resultPayload.studentId}`;
-        await setDoc(getPublicDocRef('results', uniqueResId), resultPayload);
-        const saved = { id: uniqueResId, ...resultPayload };
+        const existingRef = getPublicDocRef('results', uniqueResId);
+        const existingSnap = await getDoc(existingRef);
+
+        if (existingSnap.exists() && existingSnap.data().isDeleted === true) {
+          const archiveId = `${uniqueResId}_archived_${Date.now()}`;
+          await setDoc(getPublicDocRef('results', archiveId), existingSnap.data());
+          window.SAS_APP.data.results = [
+            ...window.SAS_APP.data.results.filter(r => r.id !== uniqueResId),
+            { id: archiveId, ...existingSnap.data() }
+          ];
+        }
+
+        const cleanPayload = { ...resultPayload, isDeleted: false, deletedAt: '', deletedBy: '' };
+        await setDoc(existingRef, cleanPayload);
+        const saved = { id: uniqueResId, ...cleanPayload };
         window.SAS_APP.data.results = [
           ...window.SAS_APP.data.results.filter(r => r.id !== uniqueResId),
           saved
@@ -4330,21 +4537,83 @@
 
       async deleteResult(resultId) {
         await ensureAuthenticatedSession();
-        await deleteDoc(getPublicDocRef('results', resultId));
-        window.SAS_APP.data.results = window.SAS_APP.data.results.filter(r => r.id !== resultId);
+        const deletedAt = new Date().toLocaleString('id-ID');
+        const deletedBy = window.SAS_APP.currentUser?.name || 'Staf';
+        await updateDoc(getPublicDocRef('results', resultId), {
+          isDeleted: true,
+          deletedAt,
+          deletedBy
+        });
+        const target = window.SAS_APP.data.results.find(r => r.id === resultId);
+        if (target) {
+          target.isDeleted = true;
+          target.deletedAt = deletedAt;
+          target.deletedBy = deletedBy;
+        }
       },
 
       async deleteMultipleResults(resultIds) {
         await ensureAuthenticatedSession();
-        await Promise.all(resultIds.map(id => deleteDoc(getPublicDocRef('results', id))));
+        const deletedAt = new Date().toLocaleString('id-ID');
+        const deletedBy = window.SAS_APP.currentUser?.name || 'Staf';
+        await Promise.all(resultIds.map(id => updateDoc(getPublicDocRef('results', id), {
+          isDeleted: true,
+          deletedAt,
+          deletedBy
+        })));
         const idSet = new Set(resultIds);
-        window.SAS_APP.data.results = window.SAS_APP.data.results.filter(r => !idSet.has(r.id));
+        window.SAS_APP.data.results.forEach(r => {
+          if (idSet.has(r.id)) {
+            r.isDeleted = true;
+            r.deletedAt = deletedAt;
+            r.deletedBy = deletedBy;
+          }
+        });
+      },
+
+      async restoreResult(resultId) {
+        await ensureAuthenticatedSession();
+        const target = window.SAS_APP.data.results.find(r => r.id === resultId);
+        if (!target) throw new Error('Data arsip tidak ditemukan.');
+
+        const canonicalId = `${target.examId}_${target.studentId}`;
+
+        if (resultId !== canonicalId) {
+          const restoredData = {
+            ...target,
+            isDeleted: false,
+            deletedAt: '',
+            deletedBy: ''
+          };
+          delete restoredData.id;
+          await setDoc(getPublicDocRef('results', canonicalId), restoredData);
+          await deleteDoc(getPublicDocRef('results', resultId));
+          window.SAS_APP.data.results = [
+            ...window.SAS_APP.data.results.filter(r => r.id !== resultId && r.id !== canonicalId),
+            { id: canonicalId, ...restoredData }
+          ];
+        } else {
+          await updateDoc(getPublicDocRef('results', resultId), {
+            isDeleted: false,
+            deletedAt: '',
+            deletedBy: ''
+          });
+          target.isDeleted = false;
+          target.deletedAt = '';
+          target.deletedBy = '';
+        }
+      },
+
+      async permanentDeleteResult(resultId) {
+        await ensureAuthenticatedSession();
+        await deleteDoc(getPublicDocRef('results', resultId));
+        window.SAS_APP.data.results = window.SAS_APP.data.results.filter(r => r.id !== resultId);
       },
 
       async checkStudentAlreadySubmitted(examId, studentId) {
         await ensureAuthenticatedSession();
         const snap = await getDoc(getPublicDocRef('results', `${examId}_${studentId}`));
-        return snap.exists();
+        return snap.exists() && snap.data().isDeleted !== true;
       },
 
       async saveClassRoster(className, studentNamesArray) {
